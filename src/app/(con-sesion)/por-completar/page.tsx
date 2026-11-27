@@ -95,10 +95,10 @@ export default async function PorCompletarPagina({ searchParams }: PageProps<"/p
                       className="min-w-0 flex-1 rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
                       <span className="flex items-center gap-1.5">
-                        <span className="line-clamp-2 text-[15px] font-bold break-words">{p.nota ?? p.categoria}</span>
+                        <span className="min-w-0 text-[15px] font-bold break-words">{p.nota ?? p.categoria}</span>
                         <Pencil size={13} className="shrink-0 text-texto-3" aria-hidden />
                       </span>
-                      <span className="mt-0.5 block truncate text-[13px] text-texto-3">
+                      <span className="mt-0.5 block break-words text-[13px] text-texto-3">
                         {[
                           p.nota ? p.categoria : null,
                           p.montoCentavos !== null && p.moneda

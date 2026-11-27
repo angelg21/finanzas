@@ -120,11 +120,11 @@ export default async function Sobres({ searchParams }: PageProps<"/sobres">) {
                   <IconoSobre clave={s.id} tipo={s.tipo} nivel={s.nivel} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate text-[13px] font-extrabold uppercase tracking-wide">{s.nombre}</h2>
+                      <h2 className="break-words text-[13px] font-extrabold uppercase tracking-wide">{s.nombre}</h2>
                       {s.tipo === "inversion" ? <Pildora tono="oscura">Intocable</Pildora> : null}
                       {lleno ? <Pildora tono="positiva">Lleno</Pildora> : null}
                     </div>
-                    <p className="mt-0.5 truncate text-[12px] text-texto-3">{descripcion[s.tipo] ?? s.tipo}</p>
+                    <p className="mt-0.5 break-words text-[12px] text-texto-3">{descripcion[s.tipo] ?? s.tipo}</p>
                   </div>
                   <Cifra centavos={s.saldoCentavos} tamano="lg" />
                 </div>

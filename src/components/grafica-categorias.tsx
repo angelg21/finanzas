@@ -183,7 +183,7 @@ function EntradaLeyenda({
     >
       {punto ? <span aria-hidden className={`mt-0.5 size-3 shrink-0 rounded-full ${punto}`} /> : null}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{nombre}</span>
+        <span className="block break-words font-semibold">{nombre}</span>
         <span className={`tabular block ${elegida ? "text-palido-texto" : "text-texto-3"}`}>{detalle}</span>
       </span>
     </Link>

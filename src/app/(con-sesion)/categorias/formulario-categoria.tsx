@@ -121,7 +121,7 @@ function Campos({
   const vistaPrevia = (
     <div className="flex flex-col items-center gap-2 py-2 text-center">
       <CirculoCategoria icono={icono} color={color} tamano="lg" />
-      <p className={`max-w-full truncate text-[16px] font-bold ${nombre.trim() ? "" : "text-texto-3"}`}>
+      <p className={`max-w-full break-words text-[16px] font-bold ${nombre.trim() ? "" : "text-texto-3"}`}>
         {nombre.trim() || "Nombre de la categoría"}
       </p>
       <p className="text-[12px] text-texto-3">{tipo === "gasto" ? "Categoría de gasto" : "Categoría de ingreso"}</p>

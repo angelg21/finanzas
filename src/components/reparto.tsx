@@ -84,7 +84,7 @@ export function TarjetaReparto({
               <div className="flex items-center gap-3">
                 {f.icono}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-extrabold uppercase tracking-wide text-palida-texto">
+                  <span className="block break-words text-[13px] font-extrabold uppercase tracking-wide text-palida-texto">
                     {f.nombre}
                   </span>
                   <span className="mt-0.5 block text-[12px] text-palida-texto-2">{f.pista}</span>

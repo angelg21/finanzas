@@ -82,7 +82,7 @@ export default async function DetalleDeuda({ params, searchParams }: PageProps<"
       {/* El aviso de liquidez va después del hero, sobre el fondo de la página: dentro, el rojo no se leía. */}
       <div className="flex flex-col gap-4 lg:col-span-7 lg:col-start-1 lg:row-start-2">
         <section className="hero rounded-tarjeta p-5 lg:p-6">
-          <h1 className="truncate text-[20px] font-bold">{deuda.persona}</h1>
+          <h1 className="break-words text-[20px] font-bold">{deuda.persona}</h1>
           <p className="text-[13px] text-white/75">{debo ? "Le debo" : "Me debe"}</p>
           <div className="mt-4">
             <Cifra centavos={deuda.pendienteCentavos} tamano="hero" />

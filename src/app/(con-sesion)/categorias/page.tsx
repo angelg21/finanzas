@@ -80,7 +80,7 @@ export default async function Categorias({ searchParams }: PageProps<"/categoria
               {archivadas.map((c) => (
                 <li key={c.id} className="flex flex-col items-center gap-1.5 text-center">
                   <CirculoCategoria icono={c.icono} color={c.color} tamano="lg" className="opacity-45" />
-                  <span className="w-full truncate text-[12px] font-semibold text-texto-3">{c.nombre}</span>
+                  <span className="w-full break-words text-[12px] font-semibold text-texto-3">{c.nombre}</span>
                   <BotonRestaurar id={c.id} />
                 </li>
               ))}
@@ -122,7 +122,7 @@ function Celda({
       className="flex flex-col items-center gap-1.5 rounded-[14px] px-1 py-1.5 text-center hover:bg-tarjeta-hover"
     >
       {children}
-      <span className="w-full truncate text-[12px] font-semibold text-texto">{nombre}</span>
+      <span className="w-full break-words text-[12px] font-semibold text-texto">{nombre}</span>
     </Link>
   );
 }

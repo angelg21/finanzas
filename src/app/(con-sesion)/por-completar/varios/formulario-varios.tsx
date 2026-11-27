@@ -187,7 +187,7 @@ function Campos({
                   />
                   <CirculoCategoria icono={p.icono} color={p.color} tamano="sm" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-bold">{p.nota ?? p.categoria}</span>
+                    <span className="block break-words text-[14px] font-bold">{p.nota ?? p.categoria}</span>
                     <span className="block text-[12px] text-texto-3">
                       {[p.nota ? p.categoria : null, p.fecha.split("-").reverse().join("-")]
                         .filter(Boolean)

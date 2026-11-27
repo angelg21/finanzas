@@ -216,7 +216,8 @@ export function iniciales(nombre: string) {
 
 /**
  * Fila de lista como "Top Holdings": avatar, nombre en mayúsculas, subtítulo y columna derecha. Con `elegida`, el
- * enlace lleva un anillo menta, como la opción elegida en SelectorPildoras.
+ * enlace lleva un anillo menta, como la opción elegida en SelectorPildoras. El nombre y el subtítulo bajan de línea en
+ * vez de cortarse con "…": son textos del desarrollador y se leen enteros (spec 016).
  */
 export function FilaLista({
   avatar,
@@ -237,8 +238,8 @@ export function FilaLista({
     <>
       {avatar}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-extrabold uppercase tracking-wide">{titulo}</span>
-        {subtitulo ? <span className="mt-0.5 block truncate text-[12px] text-texto-3">{subtitulo}</span> : null}
+        <span className="block break-words text-[13px] font-extrabold uppercase tracking-wide">{titulo}</span>
+        {subtitulo ? <span className="mt-0.5 block break-words text-[12px] text-texto-3">{subtitulo}</span> : null}
       </span>
       {derecha ? <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">{derecha}</span> : null}
     </>

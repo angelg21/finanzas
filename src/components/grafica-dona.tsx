@@ -183,7 +183,7 @@ export function GraficaDona({ segmentos, titulo }: { segmentos: SegmentoDona[]; 
                 }
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold text-palida-texto">{s.nombre}</span>
+                <span className="block break-words font-semibold text-palida-texto">{s.nombre}</span>
                 <span className="tabular block text-palida-texto-2">
                   <span className="font-bold text-palida-texto">{formatearCentavos(s.valorCentavos)}</span> ·{" "}
                   {porcentaje} %
