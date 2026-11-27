@@ -152,6 +152,7 @@ No hay tasas históricas, ni tasa BCV, ni pérdida cambiaria. Un gasto en bolív
 - Al registrar un ingreso, la app propone el reparto según las reglas: monto fijo a gastos, monto fijo a familia, el resto por prioridad y porcentaje, con tope en el sobre de emergencia. Se confirma con un clic y se puede ajustar.
 - Mover dinero entre sobres es una reasignación, no mueve dinero real. Mover dinero entre cuentas es una transferencia, no cambia los sobres; si cobraron comisión, esa diferencia es un gasto (feature 011).
 - El sobre de inversión avisa si intentas gastar desde él.
+- Cada sobre muestra sus movimientos por periodo (día, semana, mes, año o todo) con lo que entró y salió en él (feature 016).
 
 **Modelo de datos**
 

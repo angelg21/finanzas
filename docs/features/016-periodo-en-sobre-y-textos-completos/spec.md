@@ -1,6 +1,6 @@
 # 016 · Periodo en el sobre y textos completos
 
-Fecha: 2026-11-27. Estado: aprobada (pedido del desarrollador en el chat, observación 12).
+Fecha: 2026-11-27. Estado: construida (pedido del desarrollador en el chat, observación 12).
 
 ## Para qué
 

@@ -120,3 +120,5 @@ Lista viva de las observaciones del usuario sobre la interfaz, lo que se cambió
 - Poner en el sobre el mismo selector de periodo de Movimientos, con el mismo aspecto, los mismos parámetros y el mismo límite de filas. Falta decidir en la spec si el sobre se abre en el mes en curso o en Todo.
 - Con un periodo elegido, mostrar el total de ese periodo: cuánto entró al sobre y cuánto salió.
 - Ningún texto que escribió el usuario (nota, nombre de sobre, categoría o persona) se corta con puntos suspensivos: el texto pasa a la línea siguiente. Revisarlo en el celular y en ambos temas con `pnpm capturas`.
+
+**Hecho** el 27 de noviembre de 2026, en la feature 016: el detalle del sobre tiene el selector de periodo de Movimientos (la misma pieza, `SelectorDePeriodo`), abre en Todo, muestra cuánto entró y salió en el periodo y lista por día con las filas de Movimientos, que se abren y vuelven al sobre. Ningún texto del desarrollador se corta con "…" en ninguna pantalla. Queda fuera: filtrar el sobre por tipo, categoría o etiqueta, y buscar por texto.
