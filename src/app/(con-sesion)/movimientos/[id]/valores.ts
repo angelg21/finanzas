@@ -30,9 +30,15 @@ export type EstadoEdicionIngreso = { ronda: number } & (
 
 export type EstadoBorrar = { error?: string };
 
-/** A dónde volver tras guardar o borrar: el inicio o Movimientos con sus filtros. Cualquier otra cosa, Movimientos. */
+/**
+ * A dónde volver tras guardar o borrar: el inicio, Movimientos con sus filtros, una deuda o un sobre con su periodo
+ * (spec 016). Cualquier otra cosa, Movimientos: la ruta es fija y la consulta solo lleva caracteres inofensivos.
+ */
 export function destinoDeVuelta(texto: string): string {
-  return texto === "/" || /^\/movimientos(\?[\w=&%.-]*)?$/.test(texto) || /^\/deudas\/\d{1,10}$/.test(texto)
+  return texto === "/" ||
+    /^\/movimientos(\?[\w=&%.-]*)?$/.test(texto) ||
+    /^\/deudas\/\d{1,10}$/.test(texto) ||
+    /^\/sobres\/\d{1,10}(\?[\w=&%.-]*)?$/.test(texto)
     ? texto
     : "/movimientos";
 }

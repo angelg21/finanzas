@@ -48,8 +48,10 @@ export function tituloDeDeuda(tipo: MovimientoReciente["tipo"], persona: string 
  * bolívares muestra también los Bs y la tasa. Las transferencias y reasignaciones llevan un círculo neutro y
  * "origen → destino". Pagos, préstamos y cobros de deudas, un círculo neutro con su icono y "Pago a Papás"; un pago
  * que también es gasto, el círculo de su categoría (spec 014). El signo sale de signoDe, como el de un gasto o un ingreso.
+ * En el detalle de un sobre (spec 016), el monto es `efecto`, lo que le hizo a ese sobre: en verde con "+" si entró,
+ * con "−" si salió, también en una reasignación.
  */
-export function FilaMovimiento({ m, href }: { m: MovimientoReciente; href?: string }) {
+export function FilaMovimiento({ m, href, efecto }: { m: MovimientoReciente; href?: string; efecto?: number }) {
   const Icono = iconoTipo[m.tipo];
   const esMover = m.tipo === "transferencia" || m.tipo === "reasignacion";
   const deDeuda = tituloDeDeuda(m.tipo, m.persona);
@@ -89,7 +91,9 @@ export function FilaMovimiento({ m, href }: { m: MovimientoReciente; href?: stri
         <span className="mt-0.5 block break-words text-[13px] text-texto-3">{detalle.filter(Boolean).join(" · ")}</span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-        {signo < 0 ? (
+        {efecto !== undefined ? (
+          <Cifra centavos={efecto} tono={efecto > 0 ? "positivo" : "texto"} signo />
+        ) : signo < 0 ? (
           <Cifra centavos={-m.montoUsdCentavos} />
         ) : signo > 0 ? (
           <Cifra centavos={m.montoUsdCentavos} tono="positivo" signo />

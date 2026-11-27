@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   consultaDeFiltros,
+  consultaDePeriodo,
+  cuandoPeriodo,
   esPeriodoActual,
   etiquetaDia,
   etiquetaPeriodo,
   leerFiltros,
+  leerPeriodo,
   moverPeriodo,
   rangoDePeriodo,
 } from "./periodos";
@@ -204,5 +207,61 @@ describe("Todo: sin cortar por fecha", () => {
     const filtros = { pestana: "gastos", periodo: "todo", fecha: hoy, categoria: null } as const;
     expect(consultaDeFiltros(filtros, hoy)).toBe("?periodo=todo");
     expect(leerFiltros({ periodo: "todo" }, hoy)).toEqual(filtros);
+  });
+});
+
+describe("el periodo de un sobre (spec 016)", () => {
+  it("sin parámetros, el periodo por defecto de hoy", () => {
+    expect(leerPeriodo({}, hoy, "todo")).toEqual({ periodo: "todo", fecha: hoy });
+    expect(leerPeriodo({}, hoy, "mes")).toEqual({ periodo: "mes", fecha: hoy });
+  });
+
+  it("lee un periodo y una fecha válidos", () => {
+    expect(leerPeriodo({ periodo: "mes", fecha: "2026-09-02" }, hoy, "todo")).toEqual({
+      periodo: "mes",
+      fecha: "2026-09-02",
+    });
+  });
+
+  it("un parámetro inválido cae en el valor por defecto, sin romper (criterio 4)", () => {
+    for (const parametros of [
+      { periodo: "trimestre" },
+      { periodo: ["mes", "anio"] },
+      { fecha: "2026-02-30" },
+      { fecha: "2026-10-15" },
+      { fecha: "'; drop table movimientos; --" },
+    ]) {
+      expect(leerPeriodo(parametros, hoy, "todo")).toEqual({ periodo: "todo", fecha: hoy });
+    }
+  });
+
+  it("la consulta omite lo que vale por defecto, y va y vuelve con leerPeriodo", () => {
+    expect(consultaDePeriodo({ periodo: "todo", fecha: hoy }, hoy, "todo")).toBe("");
+    expect(consultaDePeriodo({ periodo: "mes", fecha: hoy }, hoy, "todo")).toBe("?periodo=mes");
+    const elegido = { periodo: "anio", fecha: "2025-06-01" } as const;
+    const consulta = consultaDePeriodo(elegido, hoy, "todo");
+    expect(consulta).toBe("?periodo=anio&fecha=2025-06-01");
+    expect(leerPeriodo(Object.fromEntries(new URLSearchParams(consulta)), hoy, "todo")).toEqual(elegido);
+  });
+
+  it("con Mes por defecto, como Movimientos, Mes no se escribe y Todo sí", () => {
+    expect(consultaDePeriodo({ periodo: "mes", fecha: hoy }, hoy, "mes")).toBe("");
+    expect(consultaDePeriodo({ periodo: "todo", fecha: hoy }, hoy, "mes")).toBe("?periodo=todo");
+  });
+});
+
+describe("cuándo, en una frase (specs 003 y 016)", () => {
+  it("hoy, ayer, un día, una semana, un mes, un año y todo", () => {
+    expect(cuandoPeriodo({ periodo: "dia", fecha: hoy }, hoy)).toBe("hoy");
+    expect(cuandoPeriodo({ periodo: "dia", fecha: "2026-10-13" }, hoy)).toBe("ayer");
+    expect(cuandoPeriodo({ periodo: "dia", fecha: "2026-10-05" }, hoy)).toBe(
+      `el ${etiquetaPeriodo("dia", "2026-10-05", hoy).toLowerCase()}`,
+    );
+    expect(cuandoPeriodo({ periodo: "semana", fecha: hoy }, hoy)).toBe("en la semana del 12 – 18 oct 2026");
+    expect(cuandoPeriodo({ periodo: "mes", fecha: hoy }, hoy)).toBe(
+      `en ${etiquetaPeriodo("mes", hoy, hoy).toLowerCase()}`,
+    );
+    expect(cuandoPeriodo({ periodo: "anio", fecha: hoy }, hoy)).toBe("en 2026");
+    expect(cuandoPeriodo({ periodo: "todo", fecha: hoy }, hoy)).toBe("en todo el historial");
   });
 });

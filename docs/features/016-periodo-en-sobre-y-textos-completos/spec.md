@@ -21,7 +21,7 @@ historial). No cambia el plan; amplía el detalle del sobre con el mismo selecto
 2. ★ Dado un periodo, entonces arriba de la lista se ve cuánto entró al sobre y cuánto salió en él, sumando todos los
    movimientos del periodo aunque la lista esté cortada. En Todo, entró menos salió es el saldo del sobre.
 3. ★ Dado cada movimiento de la lista, entonces su monto es lo que le hizo a este sobre: en verde y con "+" si entró,
-   sin signo si salió. Una reasignación desde este sobre resta; hacia este sobre, suma.
+   con "−" si salió. Una reasignación desde este sobre resta; hacia este sobre, suma.
 4. Dado que se abre un sobre, entonces el periodo es Todo. Las flechas pasan al periodo anterior o siguiente sin
    pasar de hoy (en Todo, apagadas); el calendario lleva a un día; sin JavaScript, un campo de fecha hace lo mismo. Un
    parámetro inválido en la dirección cae en Todo de hoy sin romper la página.
@@ -41,7 +41,8 @@ historial). No cambia el plan; amplía el detalle del sobre con el mismo selecto
   - Debajo del título, el selector de periodo: pestañas Día, Semana, Mes, Año y Todo (`Pestanas`, llena), y debajo las
     flechas con el botón del calendario en el centro, que muestra el periodo ("Noviembre de 2026", "Todo"). Siempre en
     columna: la tarjeta ocupa 7 de 12 columnas en escritorio y no cabe en fila.
-  - El resumen del periodo, en una línea con dos `Dato`: "Entró" (+, verde) y "Salió".
+  - El resumen del periodo, en una línea: "Entró" con su `Cifra` en verde y "+", y "Salió" con "−"; con más de 200,
+    "200 de N" a la derecha. Sin movimientos en el periodo no se muestra: lo dice el texto.
   - La lista agrupada por día: un encabezado pequeño por día (`etiquetaDia`: "Hoy", "Ayer", "Lunes 24 de noviembre"),
     y debajo las filas de `FilaMovimiento`, las mismas de Movimientos (círculo de categoría, título, detalle), con el
     monto del efecto en el sobre.
@@ -80,6 +81,7 @@ porDefecto)`, con Todo y con Mes por defecto; `leerFiltros` y `consultaDeFiltros
 
 - **Se abre en Todo**, para que nada de lo que se ve hoy desaparezca al entrar. Si el desarrollador prefiere el mes en
   curso, se cambia el valor por defecto en una línea.
-- **La vuelta tras editar** amplía una lista de direcciones permitidas: la expresión es estricta (`/sobres/` con un id
-  y solo `periodo` y `fecha`) para no abrir una redirección a cualquier sitio.
+- **La vuelta tras editar** amplía una lista de direcciones permitidas. Como la de Movimientos, la ruta es fija
+  (`/sobres/` y un id) y la consulta solo admite letras, números, `=`, `&`, `%`, `.` y `-`: no abre una redirección a
+  otro sitio.
 - **Textos largos** hacen filas más altas; en la captura rápida no cambia nada (sus píldoras no llevan `truncate`).

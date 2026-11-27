@@ -1,7 +1,8 @@
 /**
- * Periodos de la pantalla de movimientos (spec 003): día, semana de lunes a domingo, mes, año y todo, sobre la fecha del
- * movimiento ("AAAA-MM-DD", que ya es el día de Caracas). Y los filtros de la dirección: ningún parámetro llega a
- * una consulta sin pasar por `leerFiltros`, y uno inválido cae en Gastos del mes de hoy sin romper la página.
+ * Periodos de Movimientos (spec 003) y del detalle de un sobre (spec 016): día, semana de lunes a domingo, mes, año y
+ * todo, sobre la fecha del movimiento ("AAAA-MM-DD", que ya es el día de Caracas). Y los filtros de la dirección:
+ * ningún parámetro llega a una consulta sin pasar por `leerFiltros` o `leerPeriodo`, y uno inválido cae en su valor por
+ * defecto sin romper la página.
  */
 import { diaAnterior, fechaLarga, fechaValida, moverMes, nombreMes } from "./fechas";
 
@@ -122,17 +123,51 @@ export function etiquetaPeriodo(tipo: TipoPeriodo, ancla: string, hoy: string): 
   }
 }
 
+/** "hoy", "el lunes 12 de octubre", "en la semana del 12 – 18 oct 2026", "en octubre de 2026" o "en 2026". */
+export function cuandoPeriodo({ periodo, fecha }: PeriodoElegido, hoy: string): string {
+  const etiqueta = etiquetaPeriodo(periodo, fecha, hoy);
+  const minuscula = etiqueta.charAt(0).toLowerCase() + etiqueta.slice(1);
+  if (periodo === "dia") return etiqueta === "Hoy" || etiqueta === "Ayer" ? minuscula : `el ${minuscula}`;
+  if (periodo === "semana") return `en la semana del ${etiqueta}`;
+  return `en ${minuscula}`;
+}
+
 /** Solo un valor de texto: un parámetro repetido (`?tipo=a&tipo=b`) no vale. */
 const uno = (valor: string | string[] | undefined) => (typeof valor === "string" ? valor : undefined);
 
-/** Los filtros de `/movimientos` a partir de los parámetros de la dirección, cada uno validado o en su defecto. */
-export function leerFiltros(parametros: Record<string, string | string[] | undefined>, hoy: string): Filtros {
-  const tipo = uno(parametros.tipo);
-  const pestana = pestanasMovimientos.find((p) => p === tipo) ?? "gastos";
+type Parametros = Record<string, string | string[] | undefined>;
+
+/** El periodo y su día de referencia: lo que comparten Movimientos y el detalle de un sobre (spec 016). */
+export type PeriodoElegido = { periodo: TipoPeriodo; fecha: string };
+
+/** El periodo de la dirección, validado: uno desconocido cae en `porDefecto`, y una fecha inválida o futura, en hoy. */
+export function leerPeriodo(parametros: Parametros, hoy: string, porDefecto: TipoPeriodo): PeriodoElegido {
   const textoPeriodo = uno(parametros.periodo);
-  const periodo = tiposPeriodo.find((p) => p === textoPeriodo) ?? "mes";
+  const periodo = tiposPeriodo.find((p) => p === textoPeriodo) ?? porDefecto;
   const textoFecha = uno(parametros.fecha);
   const fecha = textoFecha !== undefined && fechaValida(textoFecha, hoy) ? textoFecha : hoy;
+  return { periodo, fecha };
+}
+
+/** Los parámetros del periodo, sin lo que vale por defecto: el periodo `porDefecto` y la fecha de hoy. */
+function parametrosDePeriodo({ periodo, fecha }: PeriodoElegido, hoy: string, porDefecto: TipoPeriodo) {
+  const parametros = new URLSearchParams();
+  if (periodo !== porDefecto) parametros.set("periodo", periodo);
+  if (fecha !== hoy) parametros.set("fecha", fecha);
+  return parametros;
+}
+
+/** La parte "?..." de la dirección para un periodo, o "" si todo vale por defecto. */
+export function consultaDePeriodo(elegido: PeriodoElegido, hoy: string, porDefecto: TipoPeriodo): string {
+  const texto = parametrosDePeriodo(elegido, hoy, porDefecto).toString();
+  return texto ? `?${texto}` : "";
+}
+
+/** Los filtros de `/movimientos` a partir de los parámetros de la dirección, cada uno validado o en su defecto. */
+export function leerFiltros(parametros: Parametros, hoy: string): Filtros {
+  const tipo = uno(parametros.tipo);
+  const pestana = pestanasMovimientos.find((p) => p === tipo) ?? "gastos";
+  const { periodo, fecha } = leerPeriodo(parametros, hoy, "mes");
   const textoCategoria = uno(parametros.categoria);
   const categoria =
     pestana !== "mover" &&
@@ -148,8 +183,7 @@ export function leerFiltros(parametros: Record<string, string | string[] | undef
 export function consultaDeFiltros(filtros: Filtros, hoy: string): string {
   const parametros = new URLSearchParams();
   if (filtros.pestana !== "gastos") parametros.set("tipo", filtros.pestana);
-  if (filtros.periodo !== "mes") parametros.set("periodo", filtros.periodo);
-  if (filtros.fecha !== hoy) parametros.set("fecha", filtros.fecha);
+  for (const [clave, valor] of parametrosDePeriodo(filtros, hoy, "mes")) parametros.set(clave, valor);
   if (filtros.categoria !== null) parametros.set("categoria", String(filtros.categoria));
   const texto = parametros.toString();
   return texto ? `?${texto}` : "";

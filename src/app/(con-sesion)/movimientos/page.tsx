@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
-import { BotonCalendario } from "@/components/calendario";
-import { Boton, Entrada } from "@/components/formulario";
 import { GraficaCategorias } from "@/components/grafica-categorias";
 import { PildorasDeFiltro } from "@/components/pildoras-de-filtro";
 import { FilaMovimiento } from "@/components/movimiento";
 import { Pestanas } from "@/components/pestanas";
+import { SelectorDePeriodo } from "@/components/selector-periodo";
 import { CheckCircle2 } from "lucide-react";
 import { Cifra, Pildora, Tarjeta, TituloPagina } from "@/components/ui";
 import { AvisoPasajero } from "@/components/aviso-pasajero";
@@ -28,14 +25,12 @@ import { hoyEnCaracas } from "@/lib/fechas";
 import {
   type Filtros,
   consultaDeFiltros,
-  esPeriodoActual,
+  cuandoPeriodo,
   etiquetaDia,
   etiquetaPeriodo,
   leerFiltros,
-  moverPeriodo,
   pestanasMovimientos,
   rangoDePeriodo,
-  tiposPeriodo,
 } from "@/lib/periodos";
 
 export const metadata: Metadata = { title: "Movimientos" };
@@ -45,21 +40,11 @@ const LIMITE = 200;
 /** Todo es para ver la lista entera, también el historial importado (spec 012): con el corte de los demás no se vería. */
 const LIMITE_TODO = 1000;
 const textoPestana = { gastos: "Gastos", ingresos: "Ingresos", mover: "Mover" } as const;
-const textoPeriodo = { dia: "Día", semana: "Semana", mes: "Mes", anio: "Año", todo: "Todo" } as const;
 const nada = {
   gastos: "No hay gastos",
   ingresos: "No hay ingresos",
   mover: "No hay movimientos entre cuentas ni sobres",
 } as const;
-
-/** "hoy", "el lunes 12 de octubre", "en la semana del 12 – 18 oct 2026", "en octubre de 2026" o "en 2026". */
-function cuando({ periodo, fecha }: Filtros, hoy: string) {
-  const etiqueta = etiquetaPeriodo(periodo, fecha, hoy);
-  const minuscula = etiqueta.charAt(0).toLowerCase() + etiqueta.slice(1);
-  if (periodo === "dia") return etiqueta === "Hoy" || etiqueta === "Ayer" ? minuscula : `el ${minuscula}`;
-  if (periodo === "semana") return `en la semana del ${etiqueta}`;
-  return `en ${minuscula}`;
-}
 
 /**
  * Movimientos (spec 003): Gastos, Ingresos y Mover; el periodo con sus flechas; en Gastos e Ingresos, el anillo con su
@@ -182,7 +167,7 @@ export default async function Movimientos({ searchParams }: PageProps<"/movimien
           <p className="text-texto-2">
             {nada[filtros.pestana]}
             {categoria ? ` de ${categoria.nombre}` : ""}
-            {etiqueta ? ` con ${etiqueta.nombre}` : ""} {cuando(filtros, hoy)}.
+            {etiqueta ? ` con ${etiqueta.nombre}` : ""} {cuandoPeriodo(filtros, hoy)}.
           </p>
         </Tarjeta>
       ) : (
@@ -214,9 +199,6 @@ export default async function Movimientos({ searchParams }: PageProps<"/movimien
     </div>
   );
 
-  const actual = esPeriodoActual(filtros.periodo, filtros.fecha, hoy);
-  const flecha = "grid size-10 place-items-center rounded-full";
-
   return (
     <main className="flex flex-col gap-4 lg:gap-5">
       <TituloPagina titulo="Movimientos" />
@@ -244,74 +226,18 @@ export default async function Movimientos({ searchParams }: PageProps<"/movimien
             }))}
           />
         </div>
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
-          <div className="lg:w-[300px]">
-            <Pestanas
-              etiqueta="Periodo"
-              llena
-              activa={filtros.periodo}
-              opciones={tiposPeriodo.map((t) => ({ clave: t, texto: textoPeriodo[t], href: enlace({ periodo: t }) }))}
-            />
-          </div>
-          <nav aria-label="Cambiar de periodo" className="flex items-center justify-between gap-2 lg:min-w-[260px]">
-            {/* Todo no tiene periodo anterior ni siguiente: las dos flechas quedan apagadas. */}
-            {filtros.periodo === "todo" ? (
-              <span aria-hidden className={`${flecha} text-texto-3 opacity-40`}>
-                <ChevronLeft size={22} />
-              </span>
-            ) : (
-              <Link
-                href={enlace({ fecha: moverPeriodo(filtros.periodo, filtros.fecha, -1, hoy) })}
-                aria-label="Periodo anterior"
-                className={`${flecha} text-texto hover:bg-tarjeta-hover`}
-              >
-                <ChevronLeft size={22} aria-hidden />
-              </Link>
-            )}
-            {/* Elegir un día lleva a ese día; desde ahí, Semana, Mes o Año muestran el suyo (se conserva la fecha). */}
-            <BotonCalendario
-              destino={enlace({ periodo: "dia", fecha: hoy })}
-              elegida={filtros.periodo === "dia" ? filtros.fecha : ""}
-              inicio={filtros.fecha}
-              hoy={hoy}
-            >
-              {etiquetaPeriodo(filtros.periodo, filtros.fecha, hoy)}
-            </BotonCalendario>
-            {actual ? (
-              <span aria-hidden className={`${flecha} text-texto-3 opacity-40`}>
-                <ChevronRight size={22} />
-              </span>
-            ) : (
-              <Link
-                href={enlace({ fecha: moverPeriodo(filtros.periodo, filtros.fecha, 1, hoy) })}
-                aria-label="Periodo siguiente"
-                className={`${flecha} text-texto hover:bg-tarjeta-hover`}
-              >
-                <ChevronRight size={22} aria-hidden />
-              </Link>
-            )}
-          </nav>
-          <noscript>
-            {/* Sin JavaScript el calendario no abre: un campo de fecha nativo hace lo mismo. */}
-            <form method="get" action="/movimientos" className="flex items-center gap-2">
-              {filtros.pestana !== "gastos" ? <input type="hidden" name="tipo" value={filtros.pestana} /> : null}
-              {filtros.categoria !== null ? <input type="hidden" name="categoria" value={filtros.categoria} /> : null}
-              {etiqueta ? <input type="hidden" name="etiqueta" value={etiqueta.id} /> : null}
-              <input type="hidden" name="periodo" value="dia" />
-              <Entrada
-                type="date"
-                name="fecha"
-                defaultValue={filtros.fecha}
-                max={hoy}
-                aria-label="Ir a un día"
-                className="flex-1"
-              />
-              <Boton type="submit" variante="secundario">
-                Ver
-              </Boton>
-            </form>
-          </noscript>
-        </div>
+        <SelectorDePeriodo
+          elegido={filtros}
+          hoy={hoy}
+          enlace={enlace}
+          accion="/movimientos"
+          ocultos={{
+            ...(filtros.pestana !== "gastos" ? { tipo: filtros.pestana } : {}),
+            ...(filtros.categoria !== null ? { categoria: filtros.categoria } : {}),
+            ...(etiqueta ? { etiqueta: etiqueta.id } : {}),
+          }}
+          enFila
+        />
       </div>
 
       <PildorasDeFiltro etiqueta={anilloPorEtiqueta ? "Categorías" : "Etiquetas"} opciones={opcionesPildoras} />

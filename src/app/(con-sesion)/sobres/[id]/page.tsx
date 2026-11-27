@@ -1,29 +1,32 @@
 import type { Metadata } from "next";
-import { ArrowLeft, CalendarDays, Repeat } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Repeat } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AvisoPasajero } from "@/components/aviso-pasajero";
 import { IconoSobre } from "@/components/icono-sobre";
-import { tituloDeDeuda } from "@/components/movimiento";
-import {
-  Avatar,
-  Cifra,
-  Dato,
-  EncabezadoTarjeta,
-  FilaLista,
-  Pildora,
-  Progreso,
-  Tarjeta,
-  TarjetaPalida,
-  iniciales,
-} from "@/components/ui";
-import { movimientosDeSobre, partidasDeSobre, reglaDeSobre, sobrePorId, type MovimientoReciente } from "@/db/consultas";
+import { FilaMovimiento } from "@/components/movimiento";
+import { SelectorDePeriodo } from "@/components/selector-periodo";
+import { Cifra, Dato, EncabezadoTarjeta, Pildora, Progreso, Tarjeta, TarjetaPalida } from "@/components/ui";
+import { partidasDeSobre, reglaDeSobre, sobrePorId } from "@/db/consultas";
 import { deudasConPendiente } from "@/db/deudas";
+import { movimientosDeSobre, resumenDeSobre } from "@/db/movimientos-de-sobre";
 import type { Sobre } from "@/db/schema";
 import { aporteMensualCentavos, totalAnualCentavos } from "@/lib/fondos";
 import { formatearCentavos } from "@/lib/dinero";
 import { pendientePorSentido } from "@/lib/deudas";
+import { hoyEnCaracas } from "@/lib/fechas";
+import {
+  type PeriodoElegido,
+  type TipoPeriodo,
+  consultaDePeriodo,
+  cuandoPeriodo,
+  etiquetaDia,
+  leerPeriodo,
+  rangoDePeriodo,
+} from "@/lib/periodos";
 import { cambioEnSobre } from "@/lib/saldos";
 import { nivelParaIcono } from "@/lib/sobres";
+import { avisoDeVuelta, enlaceDeEdicion } from "../../movimientos/[id]/valores";
 import { BotonEliminarPartida, FormularioAporte, FormularioPartida, nombresMes } from "./formularios";
 import { exigirSesion } from "@/app/sesion";
 
@@ -52,17 +55,12 @@ function fechaCorta(iso: string) {
   return iso.split("-").reverse().join("-");
 }
 
-const etiquetaTipo: Record<MovimientoReciente["tipo"], string> = {
-  ingreso: "Ingreso",
-  gasto: "Gasto",
-  transferencia: "Transferencia",
-  reasignacion: "Reasignación",
-  pago_deuda: "Pago de deuda",
-  prestamo: "Préstamo",
-  cobro_prestamo: "Cobro de préstamo",
-};
+/** El sobre se abre en Todo (spec 016, criterio 4): al entrar se ve lo mismo que antes del selector. */
+const PERIODO_DEL_SOBRE: TipoPeriodo = "todo";
+/** Como Movimientos: con más, "200 de N" (criterio 5). */
+const LIMITE = 200;
 
-export default async function DetalleSobre({ params }: PageProps<"/sobres/[id]">) {
+export default async function DetalleSobre({ params, searchParams }: PageProps<"/sobres/[id]">) {
   await exigirSesion();
   const { id } = await params;
   const sobreId = Number(id);
@@ -70,10 +68,17 @@ export default async function DetalleSobre({ params }: PageProps<"/sobres/[id]">
   const sobre = await sobrePorId(sobreId);
   if (!sobre) notFound();
 
-  const [partidas, regla, movimientos, debidoCentavos] = await Promise.all([
+  const hoy = hoyEnCaracas(new Date());
+  const parametros = await searchParams;
+  const elegido = leerPeriodo(parametros, hoy, PERIODO_DEL_SOBRE);
+  const rango = rangoDePeriodo(elegido.periodo, elegido.fecha);
+  const aviso = avisoDeVuelta(parametros);
+
+  const [partidas, regla, movimientos, resumen, debidoCentavos] = await Promise.all([
     partidasDeSobre(sobreId),
     reglaDeSobre(sobreId),
-    movimientosDeSobre(sobreId, 30),
+    movimientosDeSobre(sobreId, rango, LIMITE),
+    resumenDeSobre(sobreId, rango),
     // Deudas se mide contra lo que se debe, como en /sobres. Con datos rotos, sin medida (guardian-datos, T6).
     sobre.tipo === "deudas"
       ? deudasConPendiente().then(
@@ -97,6 +102,13 @@ export default async function DetalleSobre({ params }: PageProps<"/sobres/[id]">
     debidoCentavos,
   });
 
+  const enlace = (cambios: Partial<PeriodoElegido>) =>
+    `/sobres/${sobre.id}${consultaDePeriodo({ ...elegido, ...cambios }, hoy, PERIODO_DEL_SOBRE)}`;
+  // Tocar un movimiento lo abre, y al guardar se vuelve aquí con el mismo periodo (criterio 6).
+  const aqui = enlace({});
+  const porDia = new Map<string, typeof movimientos>();
+  for (const m of movimientos) porDia.set(m.fecha, [...(porDia.get(m.fecha) ?? []), m]);
+
   return (
     <main className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5">
       <div className="flex items-center justify-between lg:col-span-12">
@@ -104,6 +116,14 @@ export default async function DetalleSobre({ params }: PageProps<"/sobres/[id]">
           <ArrowLeft size={16} aria-hidden />
           Sobres
         </Link>
+        {aviso ? (
+          <AvisoPasajero parametros={["editado", "borrado"]}>
+            <Pildora tono="positiva">
+              <CheckCircle2 size={13} aria-hidden />
+              {aviso}
+            </Pildora>
+          </AvisoPasajero>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-4 lg:col-span-7 lg:gap-5">
@@ -145,24 +165,44 @@ export default async function DetalleSobre({ params }: PageProps<"/sobres/[id]">
 
         <Tarjeta>
           <EncabezadoTarjeta titulo="Movimientos de este sobre" />
-          {movimientos.length === 0 ? (
-            <p className="text-[13px] text-texto-3">Todavía no hay movimientos en este sobre.</p>
-          ) : (
-            <div className="flex flex-col">
-              {movimientos.map((m) => {
-                const efecto = cambioEnSobre(m, sobre.id);
-                const deDeuda = tituloDeDeuda(m.tipo, m.persona);
-                return (
-                  <FilaLista
-                    key={m.id}
-                    avatar={<Avatar texto={iniciales(m.persona ?? m.categoria ?? etiquetaTipo[m.tipo])} />}
-                    titulo={deDeuda ?? m.nota ?? m.categoria ?? etiquetaTipo[m.tipo]}
-                    subtitulo={`${fechaCorta(m.fecha)} · ${m.tipo === "reasignacion" ? `${m.sobreOrigen} → ${m.sobreDestino}` : (m.categoria ?? etiquetaTipo[m.tipo])}`}
-                    derecha={<Cifra centavos={efecto} tono={efecto > 0 ? "positivo" : "texto"} signo />}
-                  />
-                );
-              })}
+          <SelectorDePeriodo elegido={elegido} hoy={hoy} enlace={enlace} accion={`/sobres/${sobre.id}`} />
+
+          {/* Cuánto entró y salió en el periodo, de todos sus movimientos aunque la lista se corte (criterio 2). */}
+          {resumen.cantidad > 0 ? (
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+              <span className="flex items-baseline gap-1.5 text-[12px] font-semibold text-texto-3">
+                Entró <Cifra centavos={resumen.entroCentavos} tono="positivo" signo tamano="sm" />
+              </span>
+              <span className="flex items-baseline gap-1.5 text-[12px] font-semibold text-texto-3">
+                Salió <Cifra centavos={-resumen.salioCentavos} tamano="sm" />
+              </span>
+              {resumen.cantidad > movimientos.length ? (
+                <span className="ml-auto text-[12px] text-texto-3">
+                  {movimientos.length} de {resumen.cantidad}
+                </span>
+              ) : null}
             </div>
+          ) : null}
+
+          {movimientos.length === 0 ? (
+            <p className="mt-4 text-[13px] text-texto-3">
+              {elegido.periodo === "todo"
+                ? "Todavía no hay movimientos en este sobre."
+                : `No hay movimientos en este sobre ${cuandoPeriodo(elegido, hoy)}.`}
+            </p>
+          ) : (
+            [...porDia.entries()].map(([fecha, delDia]) => (
+              <section key={fecha} aria-label={etiquetaDia(fecha, hoy)} className="mt-4">
+                <h3 className="px-1 text-[13px] font-bold text-texto-3">{etiquetaDia(fecha, hoy)}</h3>
+                <ul className="divide-y divide-tarjeta-borde">
+                  {delDia.map((m) => (
+                    <li key={m.id}>
+                      <FilaMovimiento m={m} efecto={cambioEnSobre(m, sobre.id)} href={enlaceDeEdicion(m, aqui)} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
           )}
         </Tarjeta>
       </div>

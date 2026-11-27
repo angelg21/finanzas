@@ -96,3 +96,31 @@ describe("★ 10 y 11 · el aviso al volver, y a dónde se vuelve", () => {
     }
   });
 });
+
+describe("spec 016, criterio 6 · desde un sobre se vuelve al sobre con su periodo", () => {
+  it("la fila del sobre lleva a dónde volver, y se vuelve ahí", () => {
+    expect(enlaceDeEdicion({ id: 30, tipo: "gasto" }, "/sobres/5?periodo=mes&fecha=2026-10-01")).toBe(
+      "/movimientos/30?volver=%2Fsobres%2F5%3Fperiodo%3Dmes%26fecha%3D2026-10-01",
+    );
+    expect(destinoDeVuelta("/sobres/5")).toBe("/sobres/5");
+    expect(destinoDeVuelta("/sobres/5?periodo=mes&fecha=2026-10-01")).toBe("/sobres/5?periodo=mes&fecha=2026-10-01");
+    expect(conAviso("/sobres/5?periodo=mes", "editado=gasto")).toBe("/sobres/5?periodo=mes&editado=gasto");
+  });
+
+  it("cualquier otra cosa parecida cae en Movimientos", () => {
+    for (const texto of [
+      "/sobres",
+      "/sobres/",
+      "/sobres/abc",
+      "/sobres/5/editar",
+      "/sobres/5/../../x",
+      "/sobres/12345678901",
+      "/sobres/5?x=<script>",
+      "//sobres/5",
+      "https://otro.sitio/sobres/5",
+      "/sobres/5#arriba",
+    ]) {
+      expect(destinoDeVuelta(texto)).toBe("/movimientos");
+    }
+  });
+});

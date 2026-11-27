@@ -74,7 +74,13 @@ export default async function EditarMovimiento({ params, searchParams }: PagePro
 }
 
 const etiquetaDeVuelta = (volver: string) =>
-  volver === "/" ? "Inicio" : volver.startsWith("/deudas/") ? "Deuda" : "Movimientos";
+  volver === "/"
+    ? "Inicio"
+    : volver.startsWith("/deudas/")
+      ? "Deuda"
+      : volver.startsWith("/sobres/")
+        ? "Sobre"
+        : "Movimientos";
 
 /** Un pago o un cobro (spec 007, criterios 1 y 2): lo que fue, y "Deshacer" con su confirmación. */
 function DeshacerPagoOCobro({ p, volver, confirmar }: { p: PagoOCobro; volver: string; confirmar: boolean }) {
