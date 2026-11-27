@@ -108,3 +108,15 @@ Lista viva de las observaciones del usuario sobre la interfaz, lo que se cambió
 - ~~Por decidir: un préstamo desde un sobre que no sea "Por asignar" se guarda aunque lo deje en negativo, como un gasto. ¿Se avisa antes, como en el pago?~~ Decidido y hecho el 16 de octubre de 2026: se avisa antes ("Gastos del mes tiene 633,00; quedará en −367,00", en rojo) y se guarda igual. En `/deudas/apartar`, sin saldo en "Por asignar", ya no viene elegido ningún sobre.
 - Decidido el 16 de octubre de 2026, al validar en el navegador: la captura de gasto ya no ofrece Deudas, y pagar o cobrar se registra también desde Registrar, en `/nuevo/deuda`, eligiendo la deuda (spec 005, criterio 23).
 - Pedir prestado con dinero que entra, perdonar un préstamo, intereses y cuotas pactadas: fuera de la 005.
+
+## 12. Filtrar por fecha los movimientos de un sobre y ver los textos completos
+
+**Observación** (27 de noviembre de 2026, chat de asesoría): al entrar a un sobre se ven sus movimientos, pero no se pueden filtrar por día, mes o año. Además, a veces los textos salen cortados con puntos suspensivos y quiere leerlos completos.
+
+**Estado hoy**: `/sobres/[id]` muestra los últimos 30 movimientos del sobre, sin filtro (`movimientosDeSobre(sobreId, 30)`). `/movimientos` ya tiene el selector de periodo (Día, Semana, Mes, Año y Todo, con flechas y calendario), hecho con enlaces que funcionan sin JavaScript. Los cortes vienen de `truncate`, sobre todo en `FilaLista` (`src/components/ui.tsx`), que usan todas las listas. El caso más común es el subtítulo de una reasignación ("fecha · Por asignar → Inversión a largo plazo") en el celular. También hay cortes en la leyenda del anillo, la lista de sobres, las categorías y el desglose de ocasiones.
+
+**Puntos de partida para la spec**:
+
+- Poner en el sobre el mismo selector de periodo de Movimientos, con el mismo aspecto, los mismos parámetros y el mismo límite de filas. Falta decidir en la spec si el sobre se abre en el mes en curso o en Todo.
+- Con un periodo elegido, mostrar el total de ese periodo: cuánto entró al sobre y cuánto salió.
+- Ningún texto que escribió el usuario (nota, nombre de sobre, categoría o persona) se corta con puntos suspensivos: el texto pasa a la línea siguiente. Revisarlo en el celular y en ambos temas con `pnpm capturas`.
