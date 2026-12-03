@@ -7,9 +7,12 @@
  * Al pasar, sella el árbol para no repetir sobre el mismo código.
  */
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
 import { escribirSello, huellaCodigo, selloVigente } from "./sello.mjs";
 
-const cwd = process.cwd();
+// La ruta como está en el disco: si el editor abre el proyecto con "c:" en minúscula, Vitest se carga dos veces y todas
+// las pruebas fallan con "failed to find the runner".
+const cwd = fs.realpathSync.native(process.cwd());
 const modo = process.argv.includes("fast") ? "fast" : "full";
 const forzar = process.argv.includes("--forzar");
 
