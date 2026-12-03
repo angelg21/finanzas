@@ -12,7 +12,7 @@ const opciones = [
   { tipo: "ingreso", texto: "Ingreso", detalle: "Cae en Por asignar y propone el reparto.", Icono: ArrowDownLeft },
   { tipo: "deuda", texto: "Deuda", detalle: "Paga lo que debes o cobra lo que te deben.", Icono: HandCoins },
   { tipo: "mover", texto: "Mover", detalle: "Entre sobres: el dinero cambia de trabajo.", Icono: ArrowLeftRight },
-  { tipo: "transferir", texto: "Transferir", detalle: "Entre cuentas, con la comisión si la hubo.", Icono: Landmark },
+  { tipo: "transferir", texto: "Transferir", detalle: "Entre cuentas, o de dólares a bolívares.", Icono: Landmark },
   {
     tipo: "por-completar",
     texto: "Por completar",

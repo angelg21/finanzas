@@ -11,6 +11,7 @@ import {
   sobresParaGasto,
 } from "@/db/consultas";
 import { categoriaDelMovimiento } from "@/db/categorias";
+import { cuentaPorId } from "@/db/cuentas";
 import { type PagoOCobro, pagoOCobroParaDeshacer } from "@/db/deshacer-pago";
 import { vistaPreviaDeBorrado } from "@/db/borrar-ingreso";
 import { type MovimientoParaEditar, movimientoParaEditar } from "@/db/editar-movimientos";
@@ -20,6 +21,7 @@ import { categoriasDeIngresoPorUso } from "@/db/reparto";
 import { centavosATexto, formatearCentavos, formatearCifra, formatearTasaGuardada } from "@/lib/dinero";
 import { hoyEnCaracas } from "@/lib/fechas";
 import type { FormaPago } from "@/lib/gastos";
+import { avisoAlDeshacer } from "@/lib/transferencias";
 import { exigirSesion } from "@/app/sesion";
 import { BotonBorrar, ConfirmarBorrado } from "./borrar-movimiento";
 import { FormularioEditarGasto } from "./formulario-editar-gasto";
@@ -50,7 +52,10 @@ export default async function EditarMovimiento({ params, searchParams }: PagePro
     if (p) return <DeshacerPagoOCobro p={p} volver={volver} confirmar={borrar === "1"} />;
     const t = await transferenciaParaDeshacer(movimientoId);
     if (!t) notFound();
-    return <DeshacerTransferencia t={t} volver={volver} confirmar={borrar === "1"} />;
+    // A bolívares (spec 017): si ya se gastaron o la cuenta está archivada, se avisa antes de deshacer.
+    const bolivares = t.monedaDestino === "VES" && t.cuentaDestinoId ? await cuentaPorId(t.cuentaDestinoId) : null;
+    const avisos = bolivares ? avisoAlDeshacer(bolivares, t.montoDestinoCentavos ?? 0) : [];
+    return <DeshacerTransferencia t={t} volver={volver} confirmar={borrar === "1"} avisos={avisos} />;
   }
   const hoy = hoyEnCaracas(new Date());
   const esGasto = m.movimiento.tipo === "gasto";
@@ -134,10 +139,12 @@ function DeshacerTransferencia({
   t,
   volver,
   confirmar,
+  avisos,
 }: {
   t: TransferenciaParaDeshacer;
   volver: string;
   confirmar: boolean;
+  avisos: string[];
 }) {
   const monto = formatearCentavos(t.montoCentavos, t.moneda);
   const deshacer = {
@@ -147,7 +154,7 @@ function DeshacerTransferencia({
     queSeBorra: t.comision
       ? `Se deshace la transferencia de ${monto} de ${t.origen} a ${t.destino} y su comisión de ${formatearCentavos(t.comision.montoCentavos, t.moneda)}: las dos cuentas y ${t.comision.sobre} vuelven a como estaban.`
       : `Se deshace la transferencia de ${monto} de ${t.origen} a ${t.destino}: las dos cuentas vuelven a como estaban.`,
-    avisos: [],
+    avisos,
   };
   return (
     <main className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5">
@@ -169,6 +176,10 @@ function DeshacerTransferencia({
           <p className="mt-1 text-[13px] text-texto-2">
             {[
               "Transferencia",
+              // A bolívares (spec 017): lo que llegó y a qué tasa.
+              t.tasa && t.montoDestinoCentavos !== null && t.monedaDestino
+                ? `llegaron ${formatearCentavos(t.montoDestinoCentavos, t.monedaDestino)} a ${formatearTasaGuardada(t.tasa)}`
+                : null,
               t.comision ? `comisión ${formatearCentavos(t.comision.montoCentavos, t.moneda)}` : null,
               t.fecha.split("-").reverse().join("-"),
               t.nota,

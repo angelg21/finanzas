@@ -145,6 +145,8 @@ El dólar es la única unidad de cuenta. Todo se guarda y se muestra en dólares
 
 No hay tasas históricas, ni tasa BCV, ni pérdida cambiaria. Un gasto en bolívares se registra así: cuánto USDT vendiste, a qué tasa, para qué categoría. La app crea la transferencia de Binance a bolívares y el gasto, valorado en los dólares que realmente vendiste. Si quedan bolívares de vuelto, se ven como saldo pequeño hasta que se gasten. La tasa es un campo en el movimiento y nada más.
 
+También se pueden cambiar antes de gastarlos (feature 017, pedido del desarrollador el 3 de diciembre de 2026): en Transferir, de una cuenta en dólares a Bolívares, con lo que salió y los Bs que llegaron; la tasa la calcula la app y ningún sobre cambia. Después cada gasto se registra con "Bolívares del saldo".
+
 **Sobres y reparto**
 
 - Invariante: la suma de los sobres es igual a la suma de los saldos en dólares de todas las cuentas, también la de la prima: el dinero que la app registra ahí es tuyo aunque la cuenta no lo sea (ADR 0006). Cada dólar tiene un trabajo.

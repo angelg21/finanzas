@@ -3,10 +3,13 @@
  * Lo que llegó es la transferencia: una cuenta baja y la otra sube, y los sobres no cambian (plan, sección 4). La
  * diferencia es la comisión: un gasto desde la cuenta de origen, del sobre que se elija, en "Comisiones". Así la
  * cuenta de origen baja todo lo que salió, la de destino sube lo que llegó, y el cuadre se mantiene: las cuentas y los
- * sobres bajan lo mismo, la comisión. USD, USDT y USDC valen 1 a 1; los bolívares no entran (eso es la venta de USDT
- * del gasto en bolívares). Es pura: la base busca o crea la categoría y escribe las dos filas juntas.
+ * sobres bajan lo mismo, la comisión. USD, USDT y USDC valen 1 a 1. Es pura: la base busca o crea la categoría y
+ * escribe las dos filas juntas.
+ *
+ * De dólares a bolívares (spec 017): lo que llegó va en Bs y la tasa sale de los dos montos. Ahí no hay comisión aparte,
+ * va dentro de la tasa. Los bolívares solo son destino; gastarlos es un gasto con "Bolívares del saldo".
  */
-import { type Moneda, aCentavos } from "./dinero";
+import { type Moneda, aCentavos, formatearCentavos, formatearCifra, tasaDeCambio, tasaDecimal } from "./dinero";
 import { fechaDesdeAtajo, fechaValida } from "./fechas";
 import { sobreAceptaGasto } from "./gastos";
 
@@ -18,7 +21,7 @@ export type EntradaTransferencia = {
   origenId: number | null;
   destinoId: number | null;
   salio: string;
-  /** "" si llegó lo mismo que salió: sin comisión. */
+  /** "" si llegó lo mismo que salió: sin comisión. A una cuenta en bolívares, los Bs que llegaron: obligatorio. */
   llego: string;
   /** El sobre que paga la comisión; solo hace falta si la hay. */
   sobreId: number | null;
@@ -38,10 +41,11 @@ export type FilaTransferencia = {
   montoCentavos: number;
   moneda: Moneda;
   montoUsdCentavos: number;
-  /** Solo si cambia de moneda (USD a USDT, por ejemplo): lo que recibe la cuenta destino, 1 a 1. */
+  /** Solo si cambia de moneda: lo que recibe la cuenta destino, 1 a 1 (USD a USDT) o en bolívares. */
   montoDestinoCentavos: number | null;
   monedaDestino: Moneda | null;
-  tasa: null;
+  /** Solo a bolívares: Bs por dólar, con cuatro decimales, como la columna numeric(14,4). */
+  tasa: string | null;
   cuentaOrigenId: number;
   cuentaDestinoId: number;
   sobreOrigenId: null;
@@ -89,27 +93,72 @@ function leerMonto(texto: string): number | string {
   return "Escribe un monto mayor que cero";
 }
 
+/**
+ * "36.500" y "36,500" se leen como 36,50 en toda la app (dinero.ts). Al cambiar a bolívares eso guardaría mil veces
+ * menos, y con una tasa de más de 1.000 Bs/USD ni la tasa lo delataría: un solo separador con tres cifras detrás no se
+ * adivina, se pide escribirlo de una de las dos formas.
+ */
+export function avisoDeMiles(texto: string): string | null {
+  const limpio = texto.replace(/\s/g, "");
+  if (!/^\d+[.,]\d{3}$/.test(limpio)) return null;
+  return `No queda claro: escribe ${limpio.replace(/[.,]/, "")} o ${formatearCifra(aCentavos(limpio))}`;
+}
+
+/**
+ * Las cuentas a las que se puede transferir: las de dólares y la primera en bolívares, que es la que usan los gastos en
+ * bolívares. A otra en bolívares el dinero entraría y no habría cómo gastarlo (guardian-datos, 017).
+ */
+export function cuentasDeDestino<C extends { id: number; moneda: Moneda }>(cuentas: C[]): C[] {
+  const bolivares = cuentas.find((c) => c.moneda === "VES");
+  return cuentas.filter((c) => c.moneda !== "VES" || c.id === bolivares?.id);
+}
+
+/** Lo que conviene saber antes de deshacer un cambio a bolívares (spec 017). No lo impide: es la forma de corregirlo. */
+export function avisoAlDeshacer(
+  destino: { nombre: string; saldoCentavos: number; activa: boolean },
+  bsCentavos: number,
+): string[] {
+  const queda = destino.saldoCentavos - bsCentavos;
+  const avisos: string[] = [];
+  if (queda < 0) {
+    avisos.push(
+      `Ya gastaste parte de esos bolívares: ${destino.nombre} quedará en ${formatearCentavos(queda, "VES")} hasta que registres el cambio otra vez.`,
+    );
+  }
+  if (!destino.activa) {
+    avisos.push(`${destino.nombre} está archivada: para registrar el cambio otra vez, primero restáurala en Cuentas.`);
+  }
+  return avisos;
+}
+
 export function prepararTransferencia(
   e: EntradaTransferencia,
   cuentas: CuentaParaTransferir[],
   sobres: SobreParaComision[],
   hoy: string,
 ): TransferenciaPreparada {
-  const enDolares = cuentas.filter((c) => c.moneda !== "VES");
-  const origen = enDolares.find((c) => c.id === e.origenId);
-  const destino = enDolares.find((c) => c.id === e.destinoId);
+  const origen = cuentas.find((c) => c.id === e.origenId && c.moneda !== "VES");
+  const destino = cuentasDeDestino(cuentas).find((c) => c.id === e.destinoId);
+  const aBolivares = destino?.moneda === "VES";
   const errores: ErroresTransferencia = {};
   if (!origen) errores.origen = "Elige de qué cuenta salió";
   if (!destino) errores.destino = "Elige a qué cuenta llegó";
   else if (origen && destino.id === origen.id) errores.destino = "Elige otra cuenta";
 
-  const salio = leerMonto(e.salio);
+  const leer = (texto: string) => (aBolivares ? avisoDeMiles(texto) : null) ?? leerMonto(texto);
+  const salio = leer(e.salio);
   if (typeof salio === "string") errores.salio = salio;
-  const llego = e.llego.trim() === "" ? salio : leerMonto(e.llego);
+  const sinLlego = e.llego.trim() === "";
+  const llego = !sinLlego ? leer(e.llego) : aBolivares ? "Escribe cuántos bolívares llegaron" : salio;
+  const conMontos = typeof salio === "number" && typeof llego === "number";
+  const tasa = aBolivares && conMontos ? tasaDeCambio(salio, llego) : null;
   if (typeof llego === "string") errores.llego = llego;
-  else if (typeof salio === "number" && llego > salio) errores.llego = "No puede pasar de lo que salió";
+  else if (aBolivares && conMontos && tasa === null)
+    errores.llego =
+      llego < salio ? "Revisa los montos: da menos de 1 Bs por dólar" : "Revisa los montos: la tasa es demasiado alta";
+  else if (!aBolivares && conMontos && llego > salio) errores.llego = "No puede pasar de lo que salió";
 
-  const comision = typeof salio === "number" && typeof llego === "number" ? salio - llego : 0;
+  const comision = !aBolivares && conMontos ? salio - llego : 0;
   const sobre = sobres.find((s) => s.id === e.sobreId && sobreAceptaGasto(s.tipo));
   if (comision > 0 && !sobre) errores.sobre = "Elige de qué sobre sale la comisión";
 
@@ -127,17 +176,19 @@ export function prepararTransferencia(
   }
   const nota = e.nota.trim() || null;
   const cambiaDeMoneda = origen.moneda !== destino.moneda;
+  // A bolívares, sale todo en dólares y llega en Bs. Entre dólares, la transferencia es lo que llegó; el resto, comisión.
+  const enviado = aBolivares ? salio : llego;
   return {
     ok: true,
     transferencia: {
       fecha,
       tipo: "transferencia",
-      montoCentavos: llego,
+      montoCentavos: enviado,
       moneda: origen.moneda,
-      montoUsdCentavos: llego,
+      montoUsdCentavos: enviado,
       montoDestinoCentavos: cambiaDeMoneda ? llego : null,
       monedaDestino: cambiaDeMoneda ? destino.moneda : null,
-      tasa: null,
+      tasa: tasa === null ? null : tasaDecimal(tasa),
       cuentaOrigenId: origen.id,
       cuentaDestinoId: destino.id,
       sobreOrigenId: null,

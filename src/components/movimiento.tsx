@@ -69,7 +69,8 @@ export function FilaMovimiento({ m, href, efecto }: { m: MovimientoReciente; hre
     deDeuda !== null
       ? [etiquetaTipo[m.tipo], m.categoria, cuenta, m.nota]
       : esMover
-        ? [etiquetaTipo[m.tipo], m.nota]
+        ? // Con la tasa si fue a bolívares (spec 017).
+          [etiquetaTipo[m.tipo], m.tasa ? formatearTasaGuardada(m.tasa) : null, m.nota]
         : // La etiqueta, si tiene (spec 008): "Sueldo remoto · Binance · SAX".
           [m.nota ? m.categoria : null, cuenta, m.etiqueta];
 

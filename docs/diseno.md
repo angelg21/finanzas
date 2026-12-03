@@ -181,6 +181,7 @@ Primer uso: el desglose del sobre Ocasiones en `/sobres/[id]`. La captura de gas
 **Transferir entre cuentas** (feature 011):
 
 - `/nuevo/transferir`: el selector de Registrar con "Transferir" en menta y una `Tarjeta` de 6 columnas centradas, como Mover: "De" y "A" en `SelectorPildoras` con el saldo de cada cuenta en su moneda, ninguna elegida; "Cuánto salió" y "Cuánto llegó" en `CampoMonto`, cada uno con la moneda de su cuenta y "Vacío si llegó lo mismo" debajo del segundo; con JavaScript, la línea en `texto-2` "Comisión: 1,00 USD. Se registra como un gasto, en Comisiones."; "La comisión sale de" en `SelectorPildoras` con Gastos del mes elegido; `SelectorFecha`, nota y "Transferir".
+- A bolívares (feature 017): "A" ofrece también la cuenta en bolívares que usan los gastos, la primera activa; "De", no. Con una elegida, "Cuánto llegó" va en Bs con la ayuda "Los bolívares que recibiste", se esconde la comisión y en su lugar va la línea en `texto-2` "Tasa: 365,00 Bs/USD. Los sobres no cambian hasta que los gastes."; con un monto como "36.500", en `negativo`, "No queda claro: escribe 36500 o 36,50". En Mover y al abrirla se ven los Bs y la tasa.
 - En `/cuentas`, "Transferir" como enlace de `EncabezadoTarjeta` en "Mis cuentas" y, al volver, la `Pildora` `positiva` "Transferido".
 - La transferencia se abre como un pago o un cobro: título "Cuenta prima → Binance", el monto a 28 px y "Deshacer transferencia" con la confirmación de borrar de la 006.
 

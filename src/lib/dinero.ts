@@ -179,6 +179,17 @@ export function usdDesdeBolivares(bsCentavos: number, tasaDm: number): number {
 }
 
 /**
+ * La tasa que resulta de un cambio ya hecho (spec 017): 10000 centavos de dólar por 3650000 de bolívar → 3650000, 365
+ * Bs/USD. Null si un monto no es positivo, si da menos de 1 Bs por dólar (montos al revés) o si no cabe en la columna.
+ */
+export function tasaDeCambio(usdCentavos: number, bsCentavos: number): number | null {
+  if (!Number.isSafeInteger(usdCentavos) || !Number.isSafeInteger(bsCentavos)) return null;
+  if (usdCentavos <= 0 || bsCentavos < usdCentavos) return null;
+  const tasaDm = dividirRedondeando(BigInt(bsCentavos) * BigInt(DIEZMILESIMAS), BigInt(usdCentavos));
+  return tasaDm <= TASA_MAXIMA ? tasaDm : null;
+}
+
+/**
  * Un total en centavos repartido en partes iguales, hacia arriba al múltiplo dado, sin coma flotante:
  * 120001 centavos al año en 12 meses, al dólar (100) → 10100. Para aportes que nunca se quedan cortos.
  */

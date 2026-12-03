@@ -13,6 +13,7 @@ import {
   formatearTasaGuardada,
   formatearEnteros,
   formatearTasa,
+  tasaDeCambio,
   partesCentavos,
   repartirHaciaArriba,
   tasaDecimal,
@@ -271,5 +272,22 @@ describe("montoPositivo: lo que se va tecleando, para los avisos antes de guarda
 
   it("vacío, a medio escribir, cero o negativo no es un monto todavía: null, sin lanzar", () => {
     for (const texto of ["", "   ", "abc", ",", "0", "0,00", "-5"]) expect(montoPositivo(texto)).toBeNull();
+  });
+});
+
+describe("tasaDeCambio (spec 017)", () => {
+  it("bolívares por dólar en diezmilésimas, redondeada sin coma flotante", () => {
+    expect(tasaDeCambio(10_000, 3_650_000)).toBe(3_650_000);
+    expect(tasaDeCambio(10_000, 3_654_321)).toBe(3_654_321);
+    expect(tasaDeCambio(300, 100_000)).toBe(3_333_333);
+    expect(tasaDeCambio(600, 400_000)).toBe(6_666_667);
+  });
+
+  it("null si da menos de 1 Bs por dólar, no cabe en la columna o un monto no es positivo", () => {
+    expect(tasaDeCambio(100, 100)).toBe(10_000);
+    expect(tasaDeCambio(101, 100)).toBeNull();
+    expect(tasaDeCambio(1, Number.MAX_SAFE_INTEGER)).toBeNull();
+    expect(tasaDeCambio(0, 100)).toBeNull();
+    expect(tasaDeCambio(100, -5)).toBeNull();
   });
 });
